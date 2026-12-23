@@ -127,10 +127,10 @@ class Bank:
             "transactions": old.get("transactions", []),
         }
 
-        old_balance = old.get("balance_paise")
-        if old_balance is None:
+       old_balance = old.get("balance_paise")
+  if old_balance is None:
             old_balance = old.get("Balance", 0)
-            account["balance_paise"] = self._to_paise(old_balance)
+            account["balance_paise"] = self._to_paise(old_balance, allow_zero=True)
             changed = True
         else:
             account["balance_paise"] = int(old_balance)
@@ -164,15 +164,17 @@ class Bank:
 
     # ---------- Validation and helpers ----------
 
-    @staticmethod
-    def _to_paise(amount: Any) -> int:
+   
+  @staticmethod
+    def _to_paise(amount: Any, allow_zero: bool = False) -> int:
         try:
             value = Decimal(str(amount))
         except (InvalidOperation, ValueError):
             raise ValidationError("Enter a valid amount.")
 
-        if not value.is_finite() or value <= 0:
-            raise ValidationError("Amount must be greater than zero.")
+        if not value.is_finite() or (value < 0 if allow_zero else value <= 0):
+            msg = "Amount cannot be negative." if allow_zero else "Amount must be greater than zero."
+            raise ValidationError(msg)
 
         if value != value.quantize(Decimal("0.01")):
             raise ValidationError("Amount can have at most two decimal places.")
